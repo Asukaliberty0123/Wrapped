@@ -117,3 +117,76 @@ def test_silence_is_valid_non_action():
     intent = parse_intent("   ")
     assert intent.action is None
     assert intent.discourse == "silence"
+
+
+@pytest.mark.parametrize(
+    ("text", "action"),
+    [
+        ("我先凑近看看", "inspect"),
+        ("我仔细看看这个盒子", "inspect"),
+        ("那我试着打开它", "open"),
+        ("我先拆掉包装", "open"),
+        ("那我不急", "wait"),
+        ("我陪它待一会", "wait"),
+        ("我试着掂一下", "shake"),
+        ("我轻轻晃一晃盒子", "shake"),
+        ("我摸摸它", "touch"),
+        ("我把盒子捧起来", "touch"),
+        ("我试试掰开盖子", "force"),
+        ("那我正式收下这件礼物", "accept"),
+        ("我选择接受它", "accept"),
+    ],
+)
+def test_natural_chinese_actions(text, action):
+    intent = parse_intent(text)
+    assert intent.action == action
+    assert intent.discourse == "action"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我先不打开",
+        "我不急着拆",
+        "先别摇它",
+        "我不愿意收下",
+        "我不准备领取",
+        "我还不想碰它",
+    ],
+)
+def test_extended_chinese_refusals_do_not_execute(text):
+    intent = parse_intent(text)
+    assert intent.action is None
+    assert intent.discourse == "refusal"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我要不要打开它",
+        "我能不能收下",
+        "现在打开行不行",
+        "可不可以摇一摇",
+        "要是我砸开呢",
+        "万一我现在接受会怎么样",
+    ],
+)
+def test_extended_chinese_questions_do_not_execute(text):
+    intent = parse_intent(text)
+    assert intent.action is None
+    assert intent.discourse == "question"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我想要这个礼物",
+        "这个礼物我很喜欢",
+        "我舍不得放下它",
+        "这是给我的吗",
+        "我是不是可以收下",
+    ],
+)
+def test_affection_or_desire_is_not_acceptance(text):
+    intent = parse_intent(text)
+    assert intent.action != "accept"
