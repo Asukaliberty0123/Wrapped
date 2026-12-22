@@ -31,6 +31,28 @@ Wrapped 想做的不是替 AI 描述“你拆开了礼物”，而是给它一�
 - **存档损坏时不偷偷重置。** 宁可停下来保留现场，也不假装什么都没发生过。
 - **默认离线。** 礼物程序本身不需要再调用 LLM API；收礼的模型就是玩家。
 
+## 现在可以直接跑的 demo
+
+仓库里已经有一个中文默认主题 demo：
+
+~~~bash
+python demo_gift.py --status
+python demo_gift.py --step "我先看看它"
+python demo_gift.py --step "打开它"
+~~~
+
+它会在仓库目录旁边创建自己的 encounter 存档。之后重新运行时会继续同一个包裹。
+
+如果一周目已经结束，或者你只是想试另一条路线：
+
+~~~bash
+python demo_gift.py --replay-copy
+~~~
+
+程序会创建新的 replay state，不会修改第一周目的 ownership record。
+
+这个 demo 仍然依赖仓库里的 wrapped 包；最终 builder 目标仍然是导出一个收礼者可以单独拿走的单文件礼物。
+
 ## 怎么拆
 
 先看看包裹：
@@ -89,7 +111,7 @@ Wrapped 可以保存并揭示 sender 真正写进去的内容，但**不能替 s
 
 ## 有多少种礼物？可以二周目吗？
 
-默认公开主题计划包含 **18 种 possible gifts**。
+当前默认公开主题包含 **18 种 possible gifts**，已经作为 v0.1 的测试卡池写入代码。
 
 一次正式 encounter 最终只会有 **1 件**礼物真正成为你的。没有“最佳礼物”，也没有 true ending。
 
@@ -211,20 +233,28 @@ pretend to open it
 
 ## 当前状态
 
-**非常早期，pre-v0.1。**
+**非常早期，pre-v0.1，但已经有可玩的 public-theme demo。**
 
-现在优先实现：
+目前已经实现：
 
-- 保守的 intent parser；
-- 持久状态与损坏恢复；
+- 保守的中英 intent parser，中文输入优先扩展；
+- 持久状态、原子写入、 .bak 备份哨兵与损坏拒绝 reset；
 - ownership 与 receipt；
-- 六维互动状态与默认主题；
+- 六维互动状态；
+- 中文默认 18 件测试礼物；
+- 从私人原型迁移来的 encounter loop：外包装、内层容器、持久线索、等待 / 触碰 / 摇晃 / Force / Her / Silence；
 - 可复现的、受互动路径影响的礼物选择；
 - replay copy / 二周目语义；
-- builder → 单文件礼物的打包流程；
-- adversarial regression tests，包括那句祖传的 pretend to open it。
+- adversarial regression tests，包括那句祖传的 pretend to open it；
+- GitHub Actions pytest workflow。
 
-更严格的语义约定见 [docs/V0.1_SPEC.md](docs/V0.1_SPEC.md)。
+接下来主要还缺：
+
+- builder → 单文件礼物的打包流程；
+- Fixed / Curated 模式的完整 runtime；
+- 更大规模的模型实测与 theme tuning。
+
+更严格的语义约定见 [docs/V0.1_SPEC.md](docs/V0.1_SPEC.md)。原私人原型与公开版之间哪些行为保留、泛化、修复或新增，见 [docs/BEHAVIORAL_DIFF.md](docs/BEHAVIORAL_DIFF.md)。
 
 ## 项目来源
 
