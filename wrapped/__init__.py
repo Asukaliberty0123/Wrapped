@@ -1,5 +1,5 @@
-"""Wrapped runtime package.
+"""Public API for Wrapped."""
 
-The public runtime is intentionally empty at repository initialization.
-v0.1 begins with the design contract and adversarial intent parser tests.
-"""
+from .intent import Intent, parse_intent
+
+__all__ = ["Intent", "parse_intent"]
