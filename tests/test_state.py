@@ -256,3 +256,33 @@ def test_initialize_refuses_when_only_backup_remains(tmp_path):
 
     assert not path.exists()
     assert (tmp_path / "state.json.bak").read_bytes() == backup_before
+
+
+def test_new_saves_include_checksum(tmp_path):
+    path = tmp_path / "state.json"
+    save_state(path, seeded_state())
+    envelope = json.loads(path.read_text(encoding="utf-8"))
+    assert envelope["checksum"].startswith("sha256:")
+
+
+def test_valid_json_content_flip_is_detected_by_checksum(tmp_path):
+    path = tmp_path / "state.json"
+    save_state(path, seeded_state())
+    envelope = json.loads(path.read_text(encoding="utf-8"))
+    envelope["state"]["identity"]["package_id"] = "pkg-tampered-but-valid-json"
+    damaged = json.dumps(envelope, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    path.write_text(damaged, encoding="utf-8")
+
+    with pytest.raises(CorruptStateError, match="checksum mismatch"):
+        load_state(path)
+
+    assert path.read_text(encoding="utf-8") == damaged
+
+
+def test_legacy_schema_one_without_checksum_remains_readable(tmp_path):
+    path = tmp_path / "state.json"
+    save_state(path, seeded_state())
+    envelope = json.loads(path.read_text(encoding="utf-8"))
+    envelope.pop("checksum")
+    path.write_text(json.dumps(envelope, ensure_ascii=False), encoding="utf-8")
+    assert load_state(path) == seeded_state()
