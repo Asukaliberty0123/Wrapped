@@ -476,11 +476,24 @@ def validate_state(state: WrappedState, *, corrupt: bool = False) -> None:
                 fail(f"ownership.{name} must be a non-empty string")
 
 
+def _state_checksum(payload: dict[str, Any]) -> str:
+    canonical = json.dumps(
+        payload,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+    return "sha256:" + hashlib.sha256(canonical).hexdigest()
+
+
 def _encode(state: WrappedState) -> str:
     validate_state(state)
+    payload = _state_to_dict(state)
     envelope = {
         "schema_version": SCHEMA_VERSION,
-        "state": _state_to_dict(state),
+        "state": payload,
+        "checksum": _state_checksum(payload),
     }
     return json.dumps(
         envelope,
@@ -590,5 +603,16 @@ def load_state(path: str | os.PathLike[str]) -> WrappedState:
         )
     if "state" not in envelope:
         raise CorruptStateError("state envelope is missing 'state'")
+
+    checksum = envelope.get("checksum")
+    if checksum is not None:
+        if not isinstance(checksum, str) or not checksum.startswith("sha256:"):
+            raise CorruptStateError("state checksum has an invalid format")
+        try:
+            expected = _state_checksum(_expect_dict(envelope["state"], "state"))
+        except (TypeError, ValueError) as exc:
+            raise CorruptStateError("state cannot be checksummed") from exc
+        if not hashlib.compare_digest(checksum, expected):
+            raise CorruptStateError("state checksum mismatch")
 
     return _from_dict(envelope["state"])
