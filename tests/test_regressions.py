@@ -190,3 +190,13 @@ def test_extended_chinese_questions_do_not_execute(text):
 def test_affection_or_desire_is_not_acceptance(text):
     intent = parse_intent(text)
     assert intent.action != "accept"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["沉默", "保持沉默", "我不说话", "静静待着", "什么也不做", "什么都不做"],
+)
+def test_chinese_silence_is_an_explicit_valid_action(text):
+    intent = parse_intent(text)
+    assert intent.action == "silence"
+    assert intent.discourse == "action"
