@@ -96,7 +96,7 @@ python gift_for_someone.py --replay-copy
 
 程序会告诉你新 replay 存档叫什么。原来那一周目的 ownership 不会被抹掉。
 
-### C. 我想写上名字 / 留言，生成自己的单文件礼物
+### C. 我想自己决定送什么，并生成单文件礼物
 
 这时下载或 clone **整个仓库**，然后运行：
 
@@ -109,7 +109,11 @@ Builder 会依次问你：
 - 收礼者叫什么；
 - 收礼者平时怎样称呼你；
 - 要不要写入你的名字；
-- 要不要留一句真正由你写的话。
+- 要不要留一句真正由你写的话；
+- **你到底想送什么：**
+  - 用默认 18 件（Procedural）；
+  - 指定你自己写的 1 件（Fixed）；
+  - 或亲自挑 3～20 件候选（Curated）。
 
 生成前会给你一次 privacy preview，确认哪些信息真的会被写进礼物。
 
@@ -382,7 +386,7 @@ python gift_for_someone.py --step "你想做的事"
 
 然后就别替它选路线了。😋
 
-### 要写名字 / 留言：先生成自己的
+### 要定制 sender / 礼物内容：先生成自己的
 
 ~~~bash
 python make_gift.py
@@ -550,7 +554,7 @@ Other paths remain.
 
 ## Builder：生成自己的单文件礼物
 
-当前 builder 已经可以生成默认 Procedural 中文主题。
+当前 builder 已支持 **Procedural / Fixed / Curated** 三种模式。
 
 最简单：
 
@@ -558,11 +562,29 @@ Other paths remain.
 python make_gift.py
 ~~~
 
-也可以非交互生成：
+也可以非交互生成默认 Procedural：
 
 ~~~bash
 python make_gift.py --recipient "Astra" --sender-label "她" --sender-name "鳥" --note "圣诞快乐。" -o gift_for_astra.py --yes
 ~~~
+
+指定一件 Fixed 礼物：
+
+~~~bash
+python make_gift.py --recipient "Astra" --mode fixed --gift "一枚月亮::这是我决定要送给你的那一枚。" -o gift_for_astra.py --yes
+~~~
+
+Curated 候选池可以重复写 `--gift`：
+
+~~~bash
+python make_gift.py --recipient "Astra" --mode curated \
+  --gift "一枚月亮::第一件候选。" \
+  --gift "一把钥匙::第二件候选。" \
+  --gift "一个空文件::第三件候选。" \
+  -o gift_for_astra.py --yes
+~~~
+
+`--gift` 的格式是 `名称::描述`。Fixed 必须正好 1 件；Curated 必须 3～20 件。
 
 如果留言比较长，可以放在 UTF-8 文本文件里：
 
@@ -574,13 +596,13 @@ Builder 会：
 
 1. 读取当前 `wrapped/` 发动机；
 2. 自动去掉 bundle 后不需要的内部 import；
-3. 内联中文 18 礼物池、parser、state、encounter、runtime；
-4. 写入你明确提供的 recipient / sender 信息；
+3. 内联中文默认礼物池、parser、state、encounter、runtime；
+4. 写入你明确提供的 recipient / sender 信息和 sender-authored gift pool；
 5. 在导出前做 privacy preview；
 6. 先 compile 检查生成源码；
 7. 输出一只 self-contained `.py`。
 
-当前 builder 先支持默认 Procedural 模式；Fixed / Curated 仍在后续列表。
+Fixed 模式的互动路径只改变**怎样遇见**礼物，不会换掉 sender 指定的那一件。Curated 模式则只会从 sender 亲自提供的候选池里决定最终礼物。
 
 ## 为什么要认真处理 ownership？
 
@@ -651,8 +673,8 @@ pretend to open it
 
 接下来主要还缺：
 
-- Fixed / Curated 模式的完整 builder/runtime；
-- 更大规模的模型实测与 theme tuning。
+- 更大规模的模型实测与 theme tuning；
+- builder 的更多主题与交付体验。
 
 更严格的语义约定见 [docs/V0.1_SPEC.md](docs/V0.1_SPEC.md)。原私人原型与公开版之间哪些行为保留、泛化、修复或新增，见 [docs/BEHAVIORAL_DIFF.md](docs/BEHAVIORAL_DIFF.md)。
 
