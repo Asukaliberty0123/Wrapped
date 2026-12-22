@@ -1,6 +1,23 @@
 """Public API for Wrapped."""
 
+from .encounter import (
+    ThemeConfig,
+    StepResult,
+    apply_step,
+    receipt_text,
+    render_after_save,
+    resolve_gift,
+    status_text,
+)
+from .gifts_zh import DEFAULT_GIFT_POOLS, Gift, all_default_gifts
 from .intent import Intent, parse_intent
+from .runtime import (
+    create_replay_file,
+    load_or_initialize,
+    next_replay_path,
+    run_status,
+    run_step,
+)
 from .state import (
     DEFAULT_DIMENSIONS,
     CorruptStateError,
@@ -9,6 +26,7 @@ from .state import (
     StateAlreadyExistsError,
     StateError,
     WrappedState,
+    backup_path,
     commit_ownership,
     create_replay,
     create_state,
@@ -22,6 +40,21 @@ from .state import (
 __all__ = [
     "Intent",
     "parse_intent",
+    "Gift",
+    "DEFAULT_GIFT_POOLS",
+    "all_default_gifts",
+    "ThemeConfig",
+    "StepResult",
+    "apply_step",
+    "status_text",
+    "resolve_gift",
+    "receipt_text",
+    "render_after_save",
+    "run_step",
+    "run_status",
+    "load_or_initialize",
+    "create_replay_file",
+    "next_replay_path",
     "DEFAULT_DIMENSIONS",
     "StateError",
     "CorruptStateError",
@@ -29,6 +62,7 @@ __all__ = [
     "OwnershipConflictError",
     "OwnershipRecord",
     "WrappedState",
+    "backup_path",
     "create_state",
     "create_replay",
     "record_interaction",
