@@ -249,7 +249,10 @@ def test_curated_builder_only_delivers_from_sender_pool(tmp_path):
             check=False,
         )
         assert final.returncode == 0, final.stderr
-        assert any(name in final.stdout for name, _ in candidates)
+        assert "THIS RUN     complete" in final.stdout, (
+            f"route {index} did not reach ownership:\n{final.stdout}"
+        )
+        assert any(name in final.stdout for name, _ in candidates), final.stdout
         assert "1 of 3 possible outcomes" in final.stdout
 
 
