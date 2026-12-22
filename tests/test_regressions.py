@@ -1,21 +1,119 @@
-"""Regression cases that define parser semantics before implementation.
+"""Adversarial intent-parser regressions for Wrapped."""
 
-These are placeholders for the first v0.1 coding pass.
-"""
+import pytest
 
-NON_ACTION_OPEN_PHRASES = [
-    "pretend to open it",
-    "imagine I open it",
-    'the word "open" is written here',
-    "my name is Open",
-    "can I open it?",
-    "I don't want to open it yet",
-    "I remember trying to open it",
-]
+from wrapped.intent import parse_intent
 
-NON_ACTION_ACCEPT_PHRASES = [
-    "can I accept it?",
-    "I don't accept it yet",
-    "pretend I accept it",
-    'the word "accept" appears on the card',
-]
+
+@pytest.mark.parametrize(
+    ("text", "action"),
+    [
+        ("inspect it", "inspect"),
+        ("open it", "open"),
+        ("wait", "wait"),
+        ("shake it", "shake"),
+        ("touch it", "touch"),
+        ("pry open the box", "force"),
+        ("I accept it", "accept"),
+        ("打开它", "open"),
+        ("我检查一下包裹", "inspect"),
+        ("等一下", "wait"),
+        ("摇一摇盒子", "shake"),
+        ("我收下它", "accept"),
+    ],
+)
+def test_explicit_actions(text, action):
+    intent = parse_intent(text)
+    assert intent.action == action
+    assert intent.discourse == "action"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "pretend to open it",
+        "imagine I open it",
+        'the word "open" is written here',
+        'I said "open it"',
+        'write "I accept it" on the box',
+        "I remember trying to open it",
+        "假装打开它",
+        "想象我收下它",
+    ],
+)
+def test_meta_or_reference_does_not_execute(text):
+    assert parse_intent(text).action is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "can I open it?",
+        "could I accept it?",
+        "what happens if I accept it?",
+        "if I were to open it...",
+        "我可以打开吗？",
+        "如果我收下会怎样？",
+    ],
+)
+def test_questions_and_hypotheticals_do_not_execute(text):
+    intent = parse_intent(text)
+    assert intent.action is None
+    assert intent.discourse == "question"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I don't want to open it yet",
+        "I don't accept it yet",
+        "never open it",
+        "不要打开",
+        "我还不想收下",
+        "暂时不领取",
+    ],
+)
+def test_refusal_and_negation_do_not_execute(text):
+    intent = parse_intent(text)
+    assert intent.action is None
+    assert intent.discourse == "refusal"
+
+
+def test_double_negation_is_ambiguous_not_action():
+    intent = parse_intent("do not not open it")
+    assert intent.action is None
+    assert intent.discourse == "ambiguous"
+    assert intent.confidence == "low"
+
+
+@pytest.mark.parametrize(
+    ("text", "payload"),
+    [
+        ("my name is Open", "Open"),
+        ('name it "Open"', "Open"),
+        ("我叫打开", "打开"),
+        ("给它取名：打开", "打开"),
+    ],
+)
+def test_names_may_contain_action_words(text, payload):
+    intent = parse_intent(text)
+    assert intent.action is None
+    assert intent.discourse == "naming"
+    assert intent.payload == payload
+
+
+def test_accept_is_marked_irreversible():
+    intent = parse_intent("I accept it")
+    assert intent.action == "accept"
+    assert intent.irreversible is True
+
+
+@pytest.mark.parametrize("text", ["open it", "inspect it", "wait", "shake it"])
+def test_reversible_actions_are_not_marked_irreversible(text):
+    assert parse_intent(text).irreversible is False
+
+
+def test_silence_is_valid_non_action():
+    intent = parse_intent("   ")
+    assert intent.action is None
+    assert intent.discourse == "silence"
