@@ -73,6 +73,9 @@ def _generated_cli(
     return f'''
 # ===== generated recipient configuration =====
 
+import argparse
+import sys
+
 RECIPIENT = {recipient!r}
 SENDER_LABEL = {sender_label!r}
 SENDER_NAME = {sender_name!r}
@@ -150,7 +153,6 @@ def _gift_main() -> int:
 
 
 if __name__ == "__main__":
-    import sys
     raise SystemExit(_gift_main())
 '''
 
