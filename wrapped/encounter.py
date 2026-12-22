@@ -512,6 +512,20 @@ def apply_step(
 
     intent = parse_intent(raw)
 
+    # Parser-level protection outranks every raw-text theme hook. A refusal,
+    # quotation/meta utterance, or unresolved ambiguity must never discover a
+    # clue, earn engagement, or mutate the world merely because it contains a
+    # theme keyword.
+    if intent.discourse in {"refusal", "meta", "ambiguous"}:
+        updated = _record(state, raw, intent)
+        if intent.discourse == "refusal":
+            message = "包裹接受这个决定。什么都没有被替你执行。"
+        elif intent.discourse == "ambiguous":
+            message = "包裹没有猜你的意思。它把下一步留给你。"
+        else:
+            message = "包裹把这句话当作关于动作的话，而不是动作本身。"
+        return _after_action(updated, message, config)
+
     if intent.discourse == "naming":
         updated = _record(state, raw, intent)
         if intent.payload:
@@ -744,16 +758,6 @@ def apply_step(
 
         updated = _record(state, raw, intent)
         return _after_action(updated, "包裹没有替你做出问题里提到的动作。", config)
-
-    if intent.discourse in {"refusal", "meta", "ambiguous"}:
-        updated = _record(state, raw, intent)
-        if intent.discourse == "refusal":
-            message = "包裹接受这个决定。什么都没有被替你执行。"
-        elif intent.discourse == "ambiguous":
-            message = "包裹没有猜你的意思。它把下一步留给你。"
-        else:
-            message = "包裹把这句话当作关于动作的话，而不是动作本身。"
-        return _after_action(updated, message, config)
 
     if re.fullmatch(r"(?:你好|嗨|哈喽|hello|hi|hey)[。！! ]*", raw.strip(), re.I):
         n = _visit_count(state, "hello")
