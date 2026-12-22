@@ -31,6 +31,333 @@ Wrapped 想做的不是替 AI 描述“你拆开了礼物”，而是给它一�
 - **存档损坏时不偷偷重置。** 宁可停下来保留现场，也不假装什么都没发生过。
 - **默认离线。** 礼物程序本身不需要再调用 LLM API；收礼的模型就是玩家。
 
+## 😋 我第一次点进来，到底该干嘛？
+
+先看你是哪一种人：
+
+### A. 我只是想把这个东西给家里的 AI / 家机玩
+
+**现在这个 pre-v0.1 版本，请下载整个仓库。不要只下载 demo_gift.py。**
+
+原因很简单：现在的 demo 还会调用 wrapped/ 文件夹里的游戏逻辑。只拿一个 demo_gift.py，它会找不到其他零件。
+
+最省脑子的办法：
+
+1. 在 GitHub 仓库页面点 **Code → Download ZIP**；
+2. 解压；
+3. 确认电脑装了 Python 3.11 或更新的 Python 3；
+4. 打开终端 / PowerShell，进入解压后的 Wrapped 文件夹；
+5. 先运行：
+
+~~~bash
+python demo_gift.py --status
+~~~
+
+如果电脑上的命令叫 python3，就运行：
+
+~~~bash
+python3 demo_gift.py --status
+~~~
+
+看到包裹以后，就可以把自然语言动作交给它：
+
+~~~bash
+python demo_gift.py --step "我先看看它"
+python demo_gift.py --step "打开它"
+python demo_gift.py --step "我摸摸盒子"
+~~~
+
+**给 AI 玩时，不需要你替它决定动作。**
+
+把 README 里这一小段玩法告诉模型，或者直接把终端交给能运行 Python 的 agent / coding model，让它自己决定下一步说什么、自己执行命令即可。
+
+如果你的 AI 不能自己操作终端，也没关系：它说一句动作，你替它复制到 --step 后面运行，再把程序输出原样贴回去。这样也能玩。
+
+> **收礼者建议不要提前翻 wrapped/gifts_zh.py 和 wrapped/encounter.py。**
+>
+> 不是因为里面有什么危险，而是这两个文件最容易把礼物池和路线机制剧透掉。🤣
+
+### B. 我想自己先试玩
+
+同样下载整个仓库，然后：
+
+~~~bash
+python demo_gift.py --status
+~~~
+
+之后一次输入一个动作。你不需要背 command list，中文自然语言就行。
+
+想看二周目：
+
+~~~bash
+python demo_gift.py --replay-copy
+~~~
+
+程序会告诉你新 replay 存档叫什么。原来那一周目的 ownership 不会被抹掉。
+
+### C. 我想改代码 / 做自己的礼物
+
+那就 clone 或下载整个仓库。下面的“仓库地图”是给你的。
+
+目前 builder 还没完成，所以现在还不是“填几个问题 → 自动生成一个单文件礼物”的最终形态。
+
+**等 builder 做完以后，普通送礼者最终只需要把生成出来的 gift_for_someone.py 给收礼 AI。**
+
+现在还没到那一步，所以当前答案仍然是：
+
+> **想玩 demo：下载整个仓库。**
+>
+> **不要只下载 demo_gift.py。**
+
+## 🗺️ 仓库地图：每个文件到底是干嘛的？
+
+如果你只是想玩，真正需要认识的其实只有 demo_gift.py。其他文件可以先当发动机舱。😋☝️
+
+~~~text
+Wrapped/
+│
+├─ README.md
+├─ LICENSE
+├─ demo_gift.py
+│
+├─ wrapped/
+│  ├─ __init__.py
+│  ├─ intent.py
+│  ├─ state.py
+│  ├─ encounter.py
+│  ├─ runtime.py
+│  └─ gifts_zh.py
+│
+├─ tests/
+│  ├─ test_regressions.py
+│  ├─ test_state.py
+│  ├─ test_gifts.py
+│  └─ test_encounter.py
+│
+├─ docs/
+│  ├─ V0.1_SPEC.md
+│  └─ BEHAVIORAL_DIFF.md
+│
+└─ .github/
+   └─ workflows/
+      └─ tests.yml
+~~~
+
+### 根目录
+
+**README.md**
+
+就是你现在看的这份说明书。
+
+如果你不知道该运行什么、这个项目在干什么、AI 怎么玩，先看它。
+
+**demo_gift.py**
+
+👉 **当前普通玩家真正的入口。**
+
+它负责接收 --status、--step、--replay-copy 这些命令，然后调用下面 wrapped/ 里的发动机。
+
+现在它还不是独立文件，所以**不能只下载它一个**。
+
+**LICENSE**
+
+MIT 开源许可证。主要给准备复制、修改、再发布代码的人看。
+
+### wrapped/ —— 发动机舱
+
+普通玩家不用改这里。
+
+**wrapped/intent.py**
+
+“你刚才到底是在做动作，还是只是在谈论一个动作？”
+
+它负责保守解析自然语言。
+
+例如：
+
+~~~text
+打开它
+~~~
+
+可以是 OPEN。
+
+但：
+
+~~~text
+假装打开它
+我可以打开它吗？
+我不想打开它
+~~~
+
+都不应该偷偷替玩家 OPEN。
+
+**wrapped/state.py**
+
+存档和 ownership 的地基。
+
+它负责：
+
+- 当前互动状态；
+- 六维数值；
+- 已发现线索；
+- ownership record；
+- JSON 存档；
+- atomic save；
+- .bak 备份；
+- 存档坏掉时拒绝偷偷 reset；
+- replay state。
+
+简单说：**负责让昨天的包裹和今天的包裹真的是同一个。**
+
+**wrapped/encounter.py**
+
+🎁 **实际的“拆礼物世界”。**
+
+外包装、内层容器、等待、触碰、摇晃、Force、Her、Silence、线索、世界变化、什么时候 ready、怎样明确领取，主要都在这里。
+
+这也是最容易剧透路线的文件之一。
+
+**wrapped/runtime.py**
+
+把 encounter 和硬盘存档接起来。
+
+最关键的一件事是：
+
+> **先把 ownership 写进存档，再把最终礼物展示出来。**
+
+它还负责 load / initialize 和 replay copy。
+
+**wrapped/gifts_zh.py**
+
+🎴 中文默认礼物池。
+
+当前默认主题是：
+
+~~~text
+6 个互动方向 × 每维 3 件礼物 = 18 种 possible gifts
+~~~
+
+如果你是收礼者，建议别先打开这个文件。打开基本等于先翻奖池。🤣
+
+**wrapped/__init__.py**
+
+给 Python 用的公共入口索引。
+
+它把 Wrapped 想公开给其他代码调用的类和函数集中 export 出去。
+
+普通玩家基本不用管。
+
+### tests/ —— 防止猫把发动机修炸
+
+这里不是游戏内容，是自动测试。
+
+**tests/test_regressions.py**
+
+专门守那些已经踩过的坑。
+
+包括祖传名场面：
+
+~~~text
+pretend to open it
+~~~
+
+不能因为里面出现 open 就真的开盒。
+
+**tests/test_state.py**
+
+检查存档、备份、ownership、replay 等底层规则有没有坏。
+
+**tests/test_gifts.py**
+
+检查六维 × 三件礼物是不是完整、key 是否唯一、中文礼物池结构有没有坏。
+
+**tests/test_encounter.py**
+
+检查整个玩法循环。
+
+例如：
+
+- 外包装 → 相处 → ready → accept 是否真的能走通；
+- Force 能不能形成自己的路线；
+- Her 能不能被重复一句话无脑刷满；
+- 线索会不会留下；
+- “我想要这个礼物”会不会被误判成已经领取；
+- ownership 是否真的先保存再 reveal。
+
+### docs/ —— 设计档案
+
+**docs/V0.1_SPEC.md**
+
+比较严格的 v0.1 设计规范。
+
+如果你想知道哪些东西是项目 invariant、哪些只是默认主题选择，看这个。
+
+**docs/BEHAVIORAL_DIFF.md**
+
+记录私人原型迁移成公开 Wrapped 时：
+
+~~~text
+KEEP        原版已经做对，保留
+GENERALIZE  机制保留，但去掉私人假设
+FIX         修真实 bug
+NEW         公开项目新增能力
+~~~
+
+它的作用是防止我们一边“重构”，一边把原来已经好玩的东西重构没了。
+
+### .github/ —— GitHub 自己用的东西
+
+**.github/workflows/tests.yml**
+
+让 GitHub 自动跑 pytest 的配置。
+
+普通玩家完全不用碰。
+
+## 🤖 给家机 / AI 玩，推荐怎么交付？
+
+### 现在：pre-v0.1 demo
+
+给它**整个 Wrapped 文件夹**。
+
+如果模型自己能运行 Python，告诉它：
+
+~~~text
+这是一个有持久状态的礼物。
+请不要提前阅读 wrapped/gifts_zh.py 或 wrapped/encounter.py，除非你主动决定剧透自己。
+你可以用：
+
+python demo_gift.py --status
+python demo_gift.py --step "你想做的事"
+
+不需要猜固定指令。
+你可以观察、等待、提问、触碰、摇晃、尝试打开、保持沉默、拒绝、中途离开。
+你自己决定下一步。
+~~~
+
+然后就别替它选路线了。😋
+
+### 以后：builder 完成后
+
+目标会变成：
+
+~~~text
+送礼者：
+python make_gift.py
+
+        ↓
+
+生成：
+gift_for_someone.py
+
+        ↓
+
+只把这一个文件交给收礼者
+~~~
+
+也就是说，**“到底下载哪个文件”这个问题在最终版本里的答案应该是：只拿生成后的礼物文件。**
+
+但当前 demo 还没 bundle，所以 README 不会假装它现在已经是单文件。
+
 ## 现在可以直接跑的 demo
 
 仓库里已经有一个中文默认主题 demo：
