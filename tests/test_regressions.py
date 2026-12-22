@@ -200,3 +200,29 @@ def test_chinese_silence_is_an_explicit_valid_action(text):
     intent = parse_intent(text)
     assert intent.action == "silence"
     assert intent.discourse == "action"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["拒绝", "我拒绝", "I refuse"],
+)
+def test_bare_refusal_is_protected(text):
+    intent = parse_intent(text)
+    assert intent.action is None
+    assert intent.discourse == "refusal"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["我留下吧", "我留下来陪你吧", "我想留下来陪它"],
+)
+def test_leave_without_gift_object_is_not_acceptance(text):
+    assert parse_intent(text).action != "accept"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["我留下它", "我正式留下这份礼物"],
+)
+def test_leave_with_explicit_gift_object_can_accept(text):
+    assert parse_intent(text).action == "accept"
