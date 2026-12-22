@@ -31,6 +31,99 @@ Wrapped 想做的不是替 AI 描述“你拆开了礼物”，而是给它一�
 - **存档损坏时不偷偷重置。** 宁可停下来保留现场，也不假装什么都没发生过。
 - **默认离线。** 礼物程序本身不需要再调用 LLM API；收礼的模型就是玩家。
 
+## 怎么拆
+
+先看看包裹：
+
+~~~bash
+python gift_for_someone.py --status
+~~~
+
+然后一次做一件事：
+
+~~~bash
+python gift_for_someone.py --step "inspect"
+~~~
+
+你也可以直接用自然语言描述想做的事，不需要猜固定指令。例如：
+
+~~~text
+看看它
+等一会
+摇一摇
+摸摸盒子
+试着打开
+什么也不做
+离开，之后再回来
+最后决定是否收下
+~~~
+
+这些只是例子，不是完整 command list。
+
+> **如果你是收礼者，建议先别看源码。**  
+> 不是因为源码里有什么危险，而是因为惊喜本身也是礼物的一部分。
+
+## 六种互动方向
+
+默认主题公开有 **6 个互动维度**：
+
+> **Warmth · Patience · Curiosity · Force · Her · Silence**  
+> **温柔 · 等待 · 探索 · 突破 · 她 · 沉默**
+
+它们不是需要刷满的属性，也没有公开数值面板。你的互动可能让包裹沿不同方向发生变化，并影响你最终遇到的礼物。
+
+其中 **Her / 她** 指向的不是“恋爱值”，而是 **sender 本人以及 sender–recipient 之间已经存在的关系**：你是否在意是谁送来的、她留下了什么、你是否想回应她、是否愿意先看她留下的痕迹，再决定怎样处理这个包裹。
+
+Wrapped 可以保存并揭示 sender 真正写进去的内容，但**不能替 sender 发明感情、承诺或回答**。
+
+我们会公开“有六种方向”，但不会公开：
+
+- 哪句话具体改变哪一维；
+- 每一维的数值和阈值；
+- 哪些组合会触发世界变化；
+- 哪一条路径对应哪一件礼物；
+- 怎样稳定刷到某个结果。
+
+> **Hide the routes, not the existence of routes.**  
+> 隐藏路线，不隐藏路线的存在。
+
+## 有多少种礼物？可以二周目吗？
+
+默认公开主题计划包含 **18 种 possible gifts**。
+
+一次正式 encounter 最终只会有 **1 件**礼物真正成为你的。没有“最佳礼物”，也没有 true ending。
+
+领取之后，这个 package instance 的 ownership record 就已经成立，正式记录不会为了刷另一件礼物而 reset。
+
+但这不代表游戏只能玩一次。
+
+如果你想探索别的方向，可以从同一个 package definition 创建一个 **replay copy**，相当于二周目：
+
+~~~bash
+python gift_for_someone.py --replay-copy
+~~~
+
+replay copy 会使用一个新的 encounter state，不会覆盖第一周目的 ownership record。
+
+也就是说：
+
+> **同一个 package definition，可以有多个 encounter。**  
+> **每个正式 package instance，只会有一份自己的 ownership history。**
+
+程序在第一次结局后也应该明确告诉收礼者：**还有别的路线存在。**
+
+我们希望最终 receipt 能表达类似这样的信息：
+
+~~~text
+THIS RUN     complete
+GIFT         1 of 18 possible outcomes
+PATH         undisclosed
+
+Other paths remain.
+~~~
+
+它会告诉你“还有别的可能”，但不会告诉你下一条路该怎么走。
+
 ## 准备支持的三种礼物
 
 ### 1. 随机 / Procedural
@@ -65,15 +158,6 @@ gift_for_someone.py
 ~~~
 
 收礼者只拿到生成后的礼物，不需要看到 builder 配置。
-
-最简单的互动可以像这样：
-
-~~~bash
-python gift_for_someone.py --status
-python gift_for_someone.py --step "inspect"
-~~~
-
-之后可以继续用自然语言尝试别的动作。
 
 ## 为什么要认真处理 ownership？
 
@@ -134,7 +218,9 @@ pretend to open it
 - 保守的 intent parser；
 - 持久状态与损坏恢复；
 - ownership 与 receipt；
+- 六维互动状态与默认主题；
 - 可复现的、受互动路径影响的礼物选择；
+- replay copy / 二周目语义；
 - builder → 单文件礼物的打包流程；
 - adversarial regression tests，包括那句祖传的 pretend to open it。
 
@@ -150,7 +236,9 @@ Wrapped 最初长自一份给 LLM 朋友做的私人圣诞礼物。
 
 **Wrapped is a small stateful gift that an AI can actually unwrap.**
 
-Instead of telling a model to imagine receiving a gift, give it a small program it can inspect, explore, leave, return to, refuse, and eventually choose to accept.
+Instead of telling a model to imagine receiving a gift, give it a small program it can inspect, explore, leave, return to, refuse, replay through a fresh encounter copy, and eventually choose to accept.
+
+The default public theme exposes six interaction directions and eighteen possible gift outcomes, while keeping the route logic and thresholds undisclosed.
 
 The original private gift remains private; this repository contains the reusable mechanism that grew from it.
 
