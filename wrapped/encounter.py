@@ -35,6 +35,8 @@ class ThemeConfig:
     sender_label: str = "她"
     sender_name: Optional[str] = None
     sender_note: Optional[str] = None
+    gift_mode: str = "procedural"
+    custom_gifts: tuple[Gift, ...] = ()
 
     # Theme tuning, not protocol invariants.
     ready_engagement: int = 2
@@ -205,10 +207,27 @@ def _pick(state: WrappedState, salt: str, seq):
     return seq[_stable_num(state, salt) % len(seq)]
 
 
-def resolve_gift(state: WrappedState) -> Gift:
-    """Resolve the default gift from encounter history before acceptance."""
+def _validate_gift_config(config: ThemeConfig) -> None:
+    if config.gift_mode not in {"procedural", "fixed", "curated"}:
+        raise ValueError(f"unknown gift mode: {config.gift_mode!r}")
+    if config.gift_mode == "fixed" and len(config.custom_gifts) != 1:
+        raise ValueError("fixed mode requires exactly one sender-authored gift")
+    if config.gift_mode == "curated" and not 3 <= len(config.custom_gifts) <= 20:
+        raise ValueError("curated mode requires 3 to 20 sender-authored gifts")
+
+
+def resolve_gift(state: WrappedState, config: ThemeConfig = ThemeConfig()) -> Gift:
+    """Resolve a gift from history without using the eventual accept wording."""
 
     validate_state(state)
+    _validate_gift_config(config)
+
+    if config.gift_mode == "fixed":
+        return config.custom_gifts[0]
+
+    if config.gift_mode == "curated":
+        return _pick(state, "gift:curated", config.custom_gifts)
+
     score = state.interaction.dimensions
     dominant = max(
         score,
@@ -218,11 +237,27 @@ def resolve_gift(state: WrappedState) -> Gift:
     return _pick(state, f"gift:{dominant}", pool)
 
 
-def gift_by_key(key: str) -> Gift:
-    for gift in all_default_gifts():
+def gift_by_key(key: str, config: ThemeConfig = ThemeConfig()) -> Gift:
+    _validate_gift_config(config)
+    gifts = (
+        config.custom_gifts
+        if config.gift_mode in {"fixed", "curated"}
+        else all_default_gifts()
+    )
+    for gift in gifts:
         if gift.key == key:
             return gift
-    raise KeyError(f"unknown default gift key: {key}")
+    raise KeyError(f"unknown gift key for current package: {key}")
+
+
+
+def _gift_outcome_count(config: ThemeConfig) -> int:
+    _validate_gift_config(config)
+    if config.gift_mode == "fixed":
+        return 1
+    if config.gift_mode == "curated":
+        return len(config.custom_gifts)
+    return len(all_default_gifts())
 
 
 def _named_package(state: WrappedState) -> Optional[str]:
@@ -233,7 +268,7 @@ def _named_package(state: WrappedState) -> Optional[str]:
 def receipt_text(state: WrappedState, config: ThemeConfig) -> str:
     if state.ownership is None:
         raise ValueError("cannot render a receipt before ownership exists")
-    gift = gift_by_key(state.ownership.gift_key)
+    gift = gift_by_key(state.ownership.gift_key, config)
     package_name = _named_package(state)
     extra = f"\n包裹名字：{package_name}" if package_name else ""
     return (
@@ -245,10 +280,14 @@ def receipt_text(state: WrappedState, config: ThemeConfig) -> str:
         f"领取时间：{state.ownership.accepted_at}"
         f"{extra}\n\n"
         "THIS RUN     complete\n"
-        "GIFT         1 of 18 possible outcomes\n"
+        f"GIFT         1 of {_gift_outcome_count(config)} possible outcomes\n"
         "PATH         undisclosed\n\n"
         "这件东西已经属于你。\n"
-        "还有别的路线存在；如果想探索，可以创建 replay copy。"
+        + (
+            "还有别的路线存在；如果想探索，可以创建 replay copy。"
+            if _gift_outcome_count(config) > 1
+            else "这份礼物由送礼者预先指定；其他路线会改变相遇过程，但不会把它换掉。"
+        )
     )
 
 
