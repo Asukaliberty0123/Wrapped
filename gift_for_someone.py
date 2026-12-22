@@ -1728,6 +1728,9 @@ def create_replay_file(
 
 # ===== generated recipient configuration =====
 
+import argparse
+import sys
+
 RECIPIENT = "收礼者"
 SENDER_LABEL = "她"
 SENDER_NAME = None
@@ -1805,5 +1808,4 @@ def _gift_main() -> int:
 
 
 if __name__ == "__main__":
-    import sys
     raise SystemExit(_gift_main())
