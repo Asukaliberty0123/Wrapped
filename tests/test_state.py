@@ -195,3 +195,32 @@ def test_removed_private_cat_dimension_is_rejected():
             text="meow",
             dimension_deltas={"cat": 1},
         )
+
+
+def test_non_utf8_state_is_corrupt_and_preserved(tmp_path):
+    path = tmp_path / "state.json"
+    damaged = b"\xff\xfe\x00wrapped"
+    path.write_bytes(damaged)
+
+    with pytest.raises(CorruptStateError):
+        load_state(path)
+
+    assert path.read_bytes() == damaged
+
+
+def test_replay_cannot_reuse_parent_identity():
+    original = seeded_state()
+
+    with pytest.raises(Exception):
+        create_replay(
+            original,
+            package_id=original.identity.package_id,
+            encounter_id="enc-new",
+        )
+
+    with pytest.raises(Exception):
+        create_replay(
+            original,
+            package_id="pkg-new",
+            encounter_id=original.identity.encounter_id,
+        )
