@@ -123,3 +123,20 @@ def test_generated_replay_copy_is_a_separate_file(tmp_path):
     assert replay.returncode == 0, replay.stderr
     assert (tmp_path / ".gift.state.replay-01.json").exists()
     assert (tmp_path / ".gift.state.replay-01.json.bak").exists()
+
+
+def test_committed_ready_to_share_gift_is_standalone(tmp_path):
+    source = Path(__file__).resolve().parents[1] / "gift_for_someone.py"
+    gift = tmp_path / "gift_for_someone.py"
+    gift.write_bytes(source.read_bytes())
+
+    result = subprocess.run(
+        [sys.executable, str(gift), "--status"],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "检测到一个包裹" in result.stdout
+    assert (tmp_path / ".gift_for_someone.state.json").exists()
