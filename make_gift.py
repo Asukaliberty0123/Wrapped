@@ -11,6 +11,7 @@ import argparse
 import ast
 import os
 from pathlib import Path
+import sys
 import tempfile
 from typing import Optional
 
@@ -249,19 +250,25 @@ def _interactive_values(args) -> tuple[str, str, Optional[str], Optional[str]]:
 
     sender_name = args.sender_name
     if sender_name is None:
-        sender_name = _ask(
-            "要不要在包裹里留下你的名字？不想留就直接回车",
-            "",
-        ) or None
+        if sys.stdin.isatty():
+            sender_name = _ask(
+                "要不要在包裹里留下你的名字？不想留就直接回车",
+                "",
+            ) or None
+        else:
+            sender_name = None
 
     sender_note = args.note
     if args.note_file:
         sender_note = Path(args.note_file).read_text(encoding="utf-8").rstrip("\n")
     elif sender_note is None:
-        sender_note = _ask(
-            "要不要留一句真的由你写的话？不想留就直接回车",
-            "",
-        ) or None
+        if sys.stdin.isatty():
+            sender_note = _ask(
+                "要不要留一句真的由你写的话？不想留就直接回车",
+                "",
+            ) or None
+        else:
+            sender_note = None
 
     return recipient, sender_label, sender_name, sender_note
 
