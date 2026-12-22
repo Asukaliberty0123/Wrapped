@@ -140,3 +140,36 @@ def test_committed_ready_to_share_gift_is_standalone(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "检测到一个包裹" in result.stdout
     assert (tmp_path / ".gift_for_someone.state.json").exists()
+
+
+def test_builder_cli_default_output_does_not_overwrite_committed_generic(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "make_gift.py"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--recipient",
+            "测试模型",
+            "--sender-label",
+            "她",
+            "--yes",
+        ],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    generated = tmp_path / "my_wrapped_gift.py"
+    assert generated.exists()
+
+    status = subprocess.run(
+        [sys.executable, str(generated), "--status"],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert status.returncode == 0, status.stderr
+    assert "检测到一个包裹" in status.stdout
