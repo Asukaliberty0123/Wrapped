@@ -173,3 +173,99 @@ def test_builder_cli_default_output_does_not_overwrite_committed_generic(tmp_pat
     )
     assert status.returncode == 0, status.stderr
     assert "检测到一个包裹" in status.stdout
+
+
+def test_fixed_builder_always_delivers_sender_authored_gift(tmp_path):
+    gift = tmp_path / "fixed.py"
+    gift.write_text(
+        build_single_file(
+            recipient="测试模型",
+            gift_mode="fixed",
+            custom_gifts=(("一枚月亮", "这是送礼者亲自决定要送的那一枚。"),),
+        ),
+        encoding="utf-8",
+    )
+
+    def run(text):
+        result = subprocess.run(
+            [sys.executable, str(gift), "--step", text],
+            cwd=tmp_path,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    run("打开它")
+    run("等一会")
+    run("我摸摸它")
+    final = run("我收下它")
+    assert "一枚月亮" in final
+    assert "这是送礼者亲自决定要送的那一枚。" in final
+    assert "1 of 1 possible outcomes" in final
+
+
+def test_curated_builder_only_delivers_from_sender_pool(tmp_path):
+    candidates = (
+        ("礼物甲", "甲的描述"),
+        ("礼物乙", "乙的描述"),
+        ("礼物丙", "丙的描述"),
+    )
+    content = build_single_file(
+        recipient="测试模型",
+        gift_mode="curated",
+        custom_gifts=candidates,
+    )
+
+    for index, route in enumerate(
+        [
+            ("打开它", "等一会", "我摸摸它"),
+            ("打开它", "我试试掰开盖子", "我试试掰开盖子"),
+            ("打开它", "谁送的？", "她有留下什么话吗？", "打开它"),
+        ],
+        start=1,
+    ):
+        folder = tmp_path / f"run-{index}"
+        folder.mkdir()
+        gift = folder / "curated.py"
+        gift.write_text(content, encoding="utf-8")
+
+        for action in route:
+            result = subprocess.run(
+                [sys.executable, str(gift), "--step", action],
+                cwd=folder,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr
+
+        final = subprocess.run(
+            [sys.executable, str(gift), "--step", "我明确收下它"],
+            cwd=folder,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert final.returncode == 0, final.stderr
+        assert any(name in final.stdout for name, _ in candidates)
+        assert "1 of 3 possible outcomes" in final.stdout
+
+
+def test_builder_rejects_invalid_custom_gift_counts():
+    import pytest
+
+    with pytest.raises(ValueError):
+        build_single_file(
+            recipient="测试模型",
+            gift_mode="fixed",
+            custom_gifts=(),
+        )
+
+    with pytest.raises(ValueError):
+        build_single_file(
+            recipient="测试模型",
+            gift_mode="curated",
+            custom_gifts=(("甲", "甲"), ("乙", "乙")),
+        )
