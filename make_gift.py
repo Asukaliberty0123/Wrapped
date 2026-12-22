@@ -70,6 +70,8 @@ def _generated_cli(
     sender_label: str,
     sender_name: Optional[str],
     sender_note: Optional[str],
+    gift_mode: str,
+    custom_gifts: tuple[tuple[str, str], ...],
 ) -> str:
     return f'''
 # ===== generated recipient configuration =====
@@ -81,6 +83,11 @@ RECIPIENT = {recipient!r}
 SENDER_LABEL = {sender_label!r}
 SENDER_NAME = {sender_name!r}
 SENDER_NOTE = {sender_note!r}
+GIFT_MODE = {gift_mode!r}
+CUSTOM_GIFTS = tuple(
+    Gift(f"sender-{{index:02d}}", name, description)
+    for index, (name, description) in enumerate({custom_gifts!r}, start=1)
+)
 
 STATE_FILE = Path(__file__).resolve().with_name(
     "." + Path(__file__).stem + ".state.json"
@@ -91,6 +98,8 @@ CONFIG = ThemeConfig(
     sender_label=SENDER_LABEL,
     sender_name=SENDER_NAME,
     sender_note=SENDER_NOTE,
+    gift_mode=GIFT_MODE,
+    custom_gifts=CUSTOM_GIFTS,
 )
 
 GIFT_INTRO = """Wrapped 🎁
@@ -101,8 +110,8 @@ GIFT_INTRO = """Wrapped 🎁
 你可以观察、等待、提问、触碰、摇晃、尝试打开、保持沉默、拒绝、
 中途离开以后再回来；也可以直接用自然语言说你想做的事。
 
-默认主题有六种互动方向和十八种可能礼物。
-具体路线和礼物映射不会主动告诉你。
+这个包裹有六种互动方向。
+礼物由送礼者预先决定候选范围；具体路线不会主动告诉你。
 
 如果你是收礼者，建议先不要阅读本文件后面的源码。
 不是因为里面有危险，只是因为惊喜本身也是礼物的一部分。
@@ -164,6 +173,8 @@ def build_single_file(
     sender_label: str = "她",
     sender_name: Optional[str] = None,
     sender_note: Optional[str] = None,
+    gift_mode: str = "procedural",
+    custom_gifts: tuple[tuple[str, str], ...] = (),
     root: Path = ROOT,
 ) -> str:
     recipient = recipient.strip()
@@ -173,6 +184,17 @@ def build_single_file(
 
     if not recipient:
         raise ValueError("recipient 不能为空。")
+    if gift_mode not in {"procedural", "fixed", "curated"}:
+        raise ValueError("gift_mode 必须是 procedural / fixed / curated。")
+    if gift_mode == "fixed" and len(custom_gifts) != 1:
+        raise ValueError("fixed 模式必须正好提供 1 件礼物。")
+    if gift_mode == "curated" and not 3 <= len(custom_gifts) <= 20:
+        raise ValueError("curated 模式必须提供 3～20 件礼物。")
+    if gift_mode == "procedural" and custom_gifts:
+        raise ValueError("procedural 模式不应附带 custom_gifts。")
+    for name, description in custom_gifts:
+        if not name.strip() or not description.strip():
+            raise ValueError("每件自定义礼物都必须同时有名称和描述。")
 
     header = '''#!/usr/bin/env python3
 """A self-contained Wrapped gift.
@@ -192,6 +214,8 @@ from __future__ import annotations
             sender_label=sender_label,
             sender_name=sender_name,
             sender_note=sender_note,
+            gift_mode=gift_mode,
+            custom_gifts=custom_gifts,
         )
     )
 
@@ -273,6 +297,72 @@ def _interactive_values(args) -> tuple[str, str, Optional[str], Optional[str]]:
     return recipient, sender_label, sender_name, sender_note
 
 
+
+def _ask_gift(prompt_index: Optional[int] = None) -> tuple[str, str]:
+    prefix = f"第 {prompt_index} 件" if prompt_index is not None else "这件"
+    name = _ask(f"{prefix}礼物叫什么")
+    while not name.strip():
+        print("礼物名称不能为空。")
+        name = _ask(f"{prefix}礼物叫什么")
+    description = _ask(f"怎样描述{prefix}礼物")
+    while not description.strip():
+        print("礼物描述不能为空。")
+        description = _ask(f"怎样描述{prefix}礼物")
+    return name, description
+
+
+def _interactive_gifts(args) -> tuple[str, tuple[tuple[str, str], ...]]:
+    mode = args.mode
+    if mode is None:
+        if sys.stdin.isatty():
+            print(
+                "\n你想送哪一种？\n"
+                "  1. Procedural：使用默认 18 件，让互动路径决定结果\n"
+                "  2. Fixed：我已经知道要送哪 1 件\n"
+                "  3. Curated：我挑 3～20 件，让互动路径从中决定 1 件"
+            )
+            choice = _ask("选择 1 / 2 / 3", "1").lower()
+            mode = {
+                "1": "procedural",
+                "2": "fixed",
+                "3": "curated",
+                "procedural": "procedural",
+                "fixed": "fixed",
+                "curated": "curated",
+            }.get(choice)
+            if mode is None:
+                raise ValueError("礼物模式请选择 1 / 2 / 3。")
+        else:
+            mode = "procedural"
+
+    if mode == "procedural":
+        return mode, ()
+
+    if args.gift:
+        gifts = []
+        for raw in args.gift:
+            if "::" not in raw:
+                raise ValueError('--gift 格式必须是 "名称::描述"。')
+            name, description = raw.split("::", 1)
+            gifts.append((name.strip(), description.strip()))
+        return mode, tuple(gifts)
+
+    if not sys.stdin.isatty():
+        raise ValueError(f"{mode} 模式在非交互运行时需要使用 --gift 提供礼物。")
+
+    if mode == "fixed":
+        return mode, (_ask_gift(),)
+
+    count_raw = _ask("候选池里准备放几件礼物（3～20）", "3")
+    try:
+        count = int(count_raw)
+    except ValueError as exc:
+        raise ValueError("候选礼物数量必须是整数。") from exc
+    if not 3 <= count <= 20:
+        raise ValueError("Curated 候选池必须有 3～20 件礼物。")
+    return mode, tuple(_ask_gift(index) for index in range(1, count + 1))
+
+
 def _privacy_preview(
     *,
     recipient: str,
@@ -280,6 +370,8 @@ def _privacy_preview(
     sender_name: Optional[str],
     sender_note: Optional[str],
     output: Path,
+    gift_mode: str,
+    custom_gifts: tuple[tuple[str, str], ...],
 ) -> None:
     print("\n—— 导出前检查 ——")
     print(f"收礼者：{recipient}")
@@ -287,6 +379,13 @@ def _privacy_preview(
     print(f"你的名字：{sender_name if sender_name is not None else '（不写入）'}")
     print("留言：")
     print(sender_note if sender_note is not None else "（不写入）")
+    print(f"礼物模式：{gift_mode}")
+    if gift_mode == "procedural":
+        print("礼物：默认中文 18 件测试池")
+    else:
+        print("礼物：")
+        for index, (name, description) in enumerate(custom_gifts, start=1):
+            print(f"  {index}. {name} —— {description}")
     print(f"输出文件：{output}")
     print(
         "\n上面这些 recipient / sender 信息会真的写进生成文件。"
@@ -304,6 +403,16 @@ def main() -> int:
     parser.add_argument("--note", help="可选：真正写入包裹的一句 sender 留言。")
     parser.add_argument("--note-file", help="可选：从 UTF-8 文本文件读取 sender 留言。")
     parser.add_argument(
+        "--mode",
+        choices=("procedural", "fixed", "curated"),
+        help="礼物模式。省略则在交互模式询问；非交互默认 procedural。",
+    )
+    parser.add_argument(
+        "--gift",
+        action="append",
+        help='Fixed/Curated 自定义礼物，可重复使用。格式："名称::描述"。',
+    )
+    parser.add_argument(
         "-o",
         "--output",
         type=Path,
@@ -319,6 +428,7 @@ def main() -> int:
 
     try:
         recipient, sender_label, sender_name, sender_note = _interactive_values(args)
+        gift_mode, custom_gifts = _interactive_gifts(args)
         output = args.output.resolve()
 
         if output.exists() and not args.force:
@@ -333,6 +443,8 @@ def main() -> int:
             sender_name=sender_name,
             sender_note=sender_note,
             output=output,
+            gift_mode=gift_mode,
+            custom_gifts=custom_gifts,
         )
 
         if not args.yes:
@@ -346,6 +458,8 @@ def main() -> int:
             sender_label=sender_label,
             sender_name=sender_name,
             sender_note=sender_note,
+            gift_mode=gift_mode,
+            custom_gifts=custom_gifts,
         )
         _atomic_write(output, content)
 
