@@ -315,7 +315,7 @@ def _discover_or_follow_clue(
     intent: Intent,
     clue: Clue,
 ) -> tuple[WrappedState, str]:
-    explored = state.world.mutations.setdefault("explored_clues", [])
+    explored = state.world.mutations.get("explored_clues", [])
     if clue.key not in state.world.discovered:
         updated = _record(
             state,
