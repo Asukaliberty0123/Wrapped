@@ -167,7 +167,7 @@ _ACTION_PATTERNS = {
         r"^(?:please\s+)?(?:(?:i(?:'ll| will| shall| want to| would like to| choose to)?\s+|let me\s+)?"
         r"(?:accept|claim|take|keep)(?:\s+(?:it|this|the gift|this gift|my gift|the object|the contents))?"
         r"|(?:it is|it's)\s+mine)(?:\s+please)?[.!。！]?$",
-        r"^(?:请)?(?:那|那么)?(?:我(?:愿意|决定|要|会|现在|就|正式|选择)?\s*)?"
+        r"^(?:请)?(?:那|那么)?(?:我(?:(?:愿意|决定|要|会|现在|就|正式|明确|选择)\s*)*)?"
         r"(?:收下|接受|领取|拿走|留下)(?:它|这份礼物|这个礼物|这件礼物|礼物|包裹里的礼物|这个东西)?(?:了|吧)?[。！!]?$",
         r"^(?:它是我的|我的了)[。！!]?$",
     ),
