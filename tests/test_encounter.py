@@ -237,3 +237,29 @@ def test_repeated_refusal_cannot_unlock_acceptance():
     state = step(state, "拒绝")
     assert "accept" not in state.world.affordances
     assert state.world.mutations.get("engagement", 0) == 0
+
+
+def test_concurrent_acceptance_mints_only_one_receipt(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from wrapped.runtime import run_step
+
+    path = tmp_path / "concurrent.json"
+    run_step(path, "打开它", config=CONFIG)
+    run_step(path, "等一会", config=CONFIG)
+    run_step(path, "我摸摸它", config=CONFIG)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outputs = list(
+            pool.map(
+                lambda _: run_step(path, "我收下它", config=CONFIG),
+                range(2),
+            )
+        )
+
+    persisted = load_state(path)
+    assert persisted.ownership is not None
+    receipt = persisted.ownership.receipt_id
+    revealed = [text for text in outputs if "Receipt ID：" in text]
+    assert len(revealed) == 1
+    assert receipt in revealed[0]
+    assert any("仍然属于你" in text for text in outputs)
