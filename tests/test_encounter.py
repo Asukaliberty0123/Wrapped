@@ -214,3 +214,26 @@ def test_desire_is_not_ownership_even_when_package_is_ready():
 
     assert result.state.ownership is None
     assert result.gift is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["不要碰接缝", "不要碰接缝", "拒绝", "我拒绝", "I refuse"],
+)
+def test_protected_language_cannot_earn_clues_or_engagement(text):
+    state = step(fresh(), "打开它")
+    before = deepcopy(state)
+    result = apply_step(state, text, CONFIG)
+
+    assert result.state.interaction.dimensions == before.interaction.dimensions
+    assert result.state.world.discovered == before.world.discovered
+    assert result.state.world.mutations.get("engagement", 0) == before.world.mutations.get("engagement", 0)
+    assert result.state.ownership is None
+
+
+def test_repeated_refusal_cannot_unlock_acceptance():
+    state = step(fresh(), "打开它")
+    state = step(state, "拒绝")
+    state = step(state, "拒绝")
+    assert "accept" not in state.world.affordances
+    assert state.world.mutations.get("engagement", 0) == 0
