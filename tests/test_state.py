@@ -224,3 +224,35 @@ def test_replay_cannot_reuse_parent_identity():
             package_id="pkg-new",
             encounter_id=original.identity.encounter_id,
         )
+
+
+def test_save_refreshes_same_content_backup(tmp_path):
+    path = tmp_path / "state.json"
+    state = seeded_state()
+    save_state(path, state)
+
+    backup = tmp_path / "state.json.bak"
+    assert backup.exists()
+    assert backup.read_bytes() == path.read_bytes()
+
+
+def test_missing_main_with_backup_refuses_fresh_load(tmp_path):
+    path = tmp_path / "state.json"
+    save_state(path, seeded_state())
+    path.unlink()
+
+    with pytest.raises(CorruptStateError):
+        load_state(path)
+
+
+def test_initialize_refuses_when_only_backup_remains(tmp_path):
+    path = tmp_path / "state.json"
+    save_state(path, seeded_state())
+    path.unlink()
+    backup_before = (tmp_path / "state.json.bak").read_bytes()
+
+    with pytest.raises(StateAlreadyExistsError):
+        initialize_state(path, create_state())
+
+    assert not path.exists()
+    assert (tmp_path / "state.json.bak").read_bytes() == backup_before
