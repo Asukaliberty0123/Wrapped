@@ -200,3 +200,17 @@ def test_default_clue_set_keeps_five_prototype_clue_families():
         "reflection",
         "weight",
     }
+
+
+def test_meta_open_phrase_never_opens_the_package():
+    result = apply_step(fresh(), "假装打开它", CONFIG)
+    assert result.state.world.opened_layers == 0
+    assert result.state.ownership is None
+
+
+def test_desire_is_not_ownership_even_when_package_is_ready():
+    state = ready_state()
+    result = apply_step(state, "我想要这个礼物", CONFIG)
+
+    assert result.state.ownership is None
+    assert result.gift is None
