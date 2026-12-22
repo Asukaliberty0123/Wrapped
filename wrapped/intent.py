@@ -131,8 +131,12 @@ _ACTION_PATTERNS = {
         r"^(?:please\s+)?(?:i(?:'ll| will| want to)?\s+)?(?:wait|pause|stay|do nothing)"
         r"(?:\s+(?:for a while|a bit|here))?[.!。！]?$",
         r"^(?:那|那么)?(?:我(?:先|想|就|决定)?\s*)?"
-        r"(?:等|等待|等一下|等一会|等一阵|待一会|待一阵|停一会|暂停|先不动|不急|陪它待一会|陪它等一会|什么也不做|什么都不做)"
+        r"(?:等|等待|等一下|等一会|等一阵|待一会|待一阵|停一会|暂停|先不动|不急|陪它待一会|陪它等一会)"
         r"(?:吧)?[。！!]?$",
+    ),
+    "silence": (
+        r"^(?:remain silent|stay silent|say nothing|do nothing)[.!。！]?$",
+        r"^(?:我)?(?:保持沉默|沉默|不说话|安静待着|静静待着|什么也不做|什么都不做)(?:吧)?[。！!]?$",
     ),
     "shake": (
         r"^(?:please\s+)?(?:i(?:'ll| will| want to)?\s+|let me\s+)?(?:shake|rattle)"
