@@ -37,45 +37,46 @@ Wrapped 想做的不是替 AI 描述“你拆开了礼物”，而是给它一�
 
 ### A. 我只是想把这个东西给家里的 AI / 家机玩
 
-**现在这个 pre-v0.1 版本，请下载整个仓库。不要只下载 demo_gift.py。**
+**最省脑子的答案：只下载根目录里的 `gift_for_someone.py`。**
 
-原因很简单：现在的 demo 还会调用 wrapped/ 文件夹里的游戏逻辑。只拿一个 demo_gift.py，它会找不到其他零件。
+这一只已经是完整的 standalone bundle。它不需要 `wrapped/` 文件夹，也不需要安装额外 Python 包。
 
-最省脑子的办法：
+你只需要：
 
-1. 在 GitHub 仓库页面点 **Code → Download ZIP**；
-2. 解压；
-3. 确认电脑装了 Python 3.11 或更新的 Python 3；
-4. 打开终端 / PowerShell，进入解压后的 Wrapped 文件夹；
-5. 先运行：
-
-~~~bash
-python demo_gift.py --status
-~~~
-
-如果电脑上的命令叫 python3，就运行：
+1. 下载 `gift_for_someone.py`；
+2. 确认电脑装了 Python 3.11 或更新的 Python 3；
+3. 把文件放进一个单独文件夹；
+4. 运行：
 
 ~~~bash
-python3 demo_gift.py --status
+python gift_for_someone.py --status
 ~~~
 
-看到包裹以后，就可以把自然语言动作交给它：
+如果电脑上的命令叫 python3：
 
 ~~~bash
-python demo_gift.py --step "我先看看它"
-python demo_gift.py --step "打开它"
-python demo_gift.py --step "我摸摸盒子"
+python3 gift_for_someone.py --status
 ~~~
+
+然后就可以：
+
+~~~bash
+python gift_for_someone.py --step "我先看看它"
+python gift_for_someone.py --step "打开它"
+python gift_for_someone.py --step "我摸摸盒子"
+~~~
+
+第一次运行以后，它会在自己旁边生成 `.state.json` 和 `.bak`。这两个是这只 AI 自己的 encounter 记录，不要在游玩中途删掉。
 
 **给 AI 玩时，不需要你替它决定动作。**
 
-把 README 里这一小段玩法告诉模型，或者直接把终端交给能运行 Python 的 agent / coding model，让它自己决定下一步说什么、自己执行命令即可。
+如果模型自己能运行 Python，就把这一只文件交给它，让它自己决定下一步并执行。
 
-如果你的 AI 不能自己操作终端，也没关系：它说一句动作，你替它复制到 --step 后面运行，再把程序输出原样贴回去。这样也能玩。
+如果模型不能操作终端，也没关系：它说一句动作，你替它运行一次 `--step`，再把程序输出原样贴回去。
 
-> **收礼者建议不要提前翻 wrapped/gifts_zh.py 和 wrapped/encounter.py。**
+> **如果是收礼者，建议先别打开 `gift_for_someone.py` 看源码。**
 >
-> 不是因为里面有什么危险，而是这两个文件最容易把礼物池和路线机制剧透掉。🤣
+> 它确实只有这一个文件，所以源码和礼物在一起；提前翻到底基本等于自己拆礼物前先把卡池和机关看了。🤣
 
 ### B. 我想自己先试玩
 
@@ -95,19 +96,36 @@ python demo_gift.py --replay-copy
 
 程序会告诉你新 replay 存档叫什么。原来那一周目的 ownership 不会被抹掉。
 
-### C. 我想改代码 / 做自己的礼物
+### C. 我想写上名字 / 留言，生成自己的单文件礼物
 
-那就 clone 或下载整个仓库。下面的“仓库地图”是给你的。
+这时下载或 clone **整个仓库**，然后运行：
 
-目前 builder 还没完成，所以现在还不是“填几个问题 → 自动生成一个单文件礼物”的最终形态。
+~~~bash
+python make_gift.py
+~~~
 
-**等 builder 做完以后，普通送礼者最终只需要把生成出来的 gift_for_someone.py 给收礼 AI。**
+Builder 会依次问你：
 
-现在还没到那一步，所以当前答案仍然是：
+- 收礼者叫什么；
+- 收礼者平时怎样称呼你；
+- 要不要写入你的名字；
+- 要不要留一句真正由你写的话。
 
-> **想玩 demo：下载整个仓库。**
->
-> **不要只下载 demo_gift.py。**
+生成前会给你一次 privacy preview，确认哪些信息真的会被写进礼物。
+
+确认以后会得到：
+
+~~~text
+gift_for_someone.py
+~~~
+
+然后：
+
+> **只把生成出来的这个 .py 文件交给收礼者。**
+
+收礼者不需要 `make_gift.py`，也不需要 `wrapped/`、`tests/` 或整个仓库。
+
+如果你想改代码本身，再继续看下面的“仓库地图”。
 
 ## 🗺️ 仓库地图：每个文件到底是干嘛的？
 
@@ -118,6 +136,8 @@ Wrapped/
 │
 ├─ README.md
 ├─ LICENSE
+├─ make_gift.py
+├─ gift_for_someone.py
 ├─ demo_gift.py
 │
 ├─ wrapped/
@@ -151,13 +171,27 @@ Wrapped/
 
 如果你不知道该运行什么、这个项目在干什么、AI 怎么玩，先看它。
 
+**gift_for_someone.py**
+
+👉 **现在最适合直接丢给家机的文件。**
+
+这是已经 bundle 好的通用 standalone 礼物。只下载这一只就能运行。
+
+如果你想写入 recipient 名字、sender 名字或真正的留言，不要手改这一只；用 `make_gift.py` 重新生成。
+
+**make_gift.py**
+
+👉 **送礼者的 builder。**
+
+它读取当前 `wrapped/` 发动机，把内部模块 import 去掉，再打包成一个完全独立的 Python 文件。
+
+这样仓库里的模块化实现仍然是 source of truth，不需要另外手工维护一套“单文件版逻辑”。
+
 **demo_gift.py**
 
-👉 **当前普通玩家真正的入口。**
+开发时用的模块版 demo。
 
-它负责接收 --status、--step、--replay-copy 这些命令，然后调用下面 wrapped/ 里的发动机。
-
-现在它还不是独立文件，所以**不能只下载它一个**。
+它会直接调用 `wrapped/`，适合改代码和调试；普通送礼者已经不需要靠它交付礼物。
 
 **LICENSE**
 
@@ -492,21 +526,39 @@ Other paths remain.
 > **送的人确实挑过礼物。**  
 > **收的人也确实不知道最后会拿到什么。**
 
-## 计划中的使用方式
+## Builder：生成自己的单文件礼物
 
-送礼者运行：
+当前 builder 已经可以生成默认 Procedural 中文主题。
+
+最简单：
 
 ~~~bash
 python make_gift.py
 ~~~
 
-builder 会询问 recipient、礼物模式、候选内容、留言、主题等信息，最后生成一个独立文件，例如：
+也可以非交互生成：
 
-~~~text
-gift_for_someone.py
+~~~bash
+python make_gift.py --recipient "Astra" --sender-label "她" --sender-name "鳥" --note "圣诞快乐。" -o gift_for_astra.py --yes
 ~~~
 
-收礼者只拿到生成后的礼物，不需要看到 builder 配置。
+如果留言比较长，可以放在 UTF-8 文本文件里：
+
+~~~bash
+python make_gift.py --recipient "Astra" --note-file note.txt -o gift_for_astra.py
+~~~
+
+Builder 会：
+
+1. 读取当前 `wrapped/` 发动机；
+2. 自动去掉 bundle 后不需要的内部 import；
+3. 内联中文 18 礼物池、parser、state、encounter、runtime；
+4. 写入你明确提供的 recipient / sender 信息；
+5. 在导出前做 privacy preview；
+6. 先 compile 检查生成源码；
+7. 输出一只 self-contained `.py`。
+
+当前 builder 先支持默认 Procedural 模式；Fixed / Curated 仍在后续列表。
 
 ## 为什么要认真处理 ownership？
 
@@ -577,8 +629,7 @@ pretend to open it
 
 接下来主要还缺：
 
-- builder → 单文件礼物的打包流程；
-- Fixed / Curated 模式的完整 runtime；
+- Fixed / Curated 模式的完整 builder/runtime；
 - 更大规模的模型实测与 theme tuning。
 
 更严格的语义约定见 [docs/V0.1_SPEC.md](docs/V0.1_SPEC.md)。原私人原型与公开版之间哪些行为保留、泛化、修复或新增，见 [docs/BEHAVIORAL_DIFF.md](docs/BEHAVIORAL_DIFF.md)。
