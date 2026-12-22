@@ -1,0 +1,125 @@
+"""Single-file builder tests."""
+
+from pathlib import Path
+import subprocess
+import sys
+
+from make_gift import build_single_file
+
+
+def test_builder_emits_compilable_standalone_file(tmp_path):
+    content = build_single_file(
+        recipient="测试模型",
+        sender_label="她",
+        sender_name="测试送礼者",
+        sender_note="这是一句真的写进去的话。",
+    )
+
+    compile(content, "<gift>", "exec")
+    assert "from .gifts_zh import" not in content
+    assert "from .intent import" not in content
+    assert "from .state import" not in content
+    assert "from .encounter import" not in content
+
+    gift = tmp_path / "gift.py"
+    gift.write_text(content, encoding="utf-8")
+
+    result = subprocess.run(
+        [sys.executable, str(gift), "--status"],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "检测到一个包裹" in result.stdout
+    assert (tmp_path / ".gift.state.json").exists()
+    assert (tmp_path / ".gift.state.json.bak").exists()
+
+
+def test_generated_file_can_finish_one_full_encounter_without_repo_package(tmp_path):
+    gift = tmp_path / "only_this_file.py"
+    gift.write_text(
+        build_single_file(recipient="独立测试模型"),
+        encoding="utf-8",
+    )
+
+    def run(*args):
+        result = subprocess.run(
+            [sys.executable, str(gift), *args],
+            cwd=tmp_path,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    assert "检测到一个包裹" in run("--status")
+    assert "没有标签的小容器" in run("--step", "打开它")
+    run("--step", "等一会")
+    run("--step", "我摸摸它")
+    final = run("--step", "我正式收下这件礼物")
+
+    assert "THIS RUN     complete" in final
+    assert "1 of 18 possible outcomes" in final
+    assert "这件东西已经属于你" in final
+
+    again = run("--status")
+    assert "这个 encounter 已经结束" in again
+    assert "这件东西已经属于你" in again
+
+
+def test_generated_acceptance_still_requires_explicit_accept(tmp_path):
+    gift = tmp_path / "gift.py"
+    gift.write_text(
+        build_single_file(recipient="测试模型"),
+        encoding="utf-8",
+    )
+
+    def run(text):
+        result = subprocess.run(
+            [sys.executable, str(gift), "--step", text],
+            cwd=tmp_path,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    run("打开它")
+    run("等一会")
+    run("我摸摸它")
+    desire = run("我想要这个礼物")
+
+    assert "THIS RUN     complete" not in desire
+    assert "这件东西已经属于你" not in desire
+
+
+def test_generated_replay_copy_is_a_separate_file(tmp_path):
+    gift = tmp_path / "gift.py"
+    gift.write_text(
+        build_single_file(recipient="测试模型"),
+        encoding="utf-8",
+    )
+
+    first = subprocess.run(
+        [sys.executable, str(gift), "--status"],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert first.returncode == 0, first.stderr
+
+    replay = subprocess.run(
+        [sys.executable, str(gift), "--replay-copy"],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert replay.returncode == 0, replay.stderr
+    assert (tmp_path / ".gift.state.replay-01.json").exists()
+    assert (tmp_path / ".gift.state.replay-01.json.bak").exists()
