@@ -16,6 +16,7 @@ import math
 import os
 from pathlib import Path
 import tempfile
+import warnings
 from typing import Any, Iterable, Mapping, Optional
 from uuid import uuid4
 
@@ -490,13 +491,13 @@ def _encode(state: WrappedState) -> str:
     ) + "\n"
 
 
-def save_state(path: str | os.PathLike[str], state: WrappedState) -> None:
-    """Atomically replace a save after fully writing a same-directory temp file."""
-
+def backup_path(path: str | os.PathLike[str]) -> Path:
     target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    encoded = _encode(state)
+    return target.with_name(target.name + ".bak")
 
+
+def _atomic_write_text(target: Path, content: str) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
     temp_path: Optional[Path] = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -508,7 +509,7 @@ def save_state(path: str | os.PathLike[str], state: WrappedState) -> None:
             delete=False,
         ) as handle:
             temp_path = Path(handle.name)
-            handle.write(encoded)
+            handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temp_path, target)
@@ -521,6 +522,22 @@ def save_state(path: str | os.PathLike[str], state: WrappedState) -> None:
                 pass
 
 
+def save_state(path: str | os.PathLike[str], state: WrappedState) -> None:
+    """Atomically save the encounter and refresh its same-content backup."""
+
+    target = Path(path)
+    encoded = _encode(state)
+    _atomic_write_text(target, encoded)
+    try:
+        _atomic_write_text(backup_path(target), encoded)
+    except OSError as exc:
+        warnings.warn(
+            f"state is saved, but backup could not be updated: {exc}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+
+
 def initialize_state(
     path: str | os.PathLike[str],
     state: WrappedState,
@@ -528,9 +545,10 @@ def initialize_state(
     """Persist a brand-new encounter without overwriting any existing file."""
 
     target = Path(path)
-    if target.exists():
+    backup = backup_path(target)
+    if target.exists() or backup.exists():
         raise StateAlreadyExistsError(
-            f"refusing to overwrite existing state: {target}"
+            f"refusing to overwrite existing state or backup: {target}"
         )
     save_state(target, state)
 
@@ -543,6 +561,13 @@ def load_state(path: str | os.PathLike[str]) -> WrappedState:
     """
 
     target = Path(path)
+    if not target.exists():
+        if backup_path(target).exists():
+            raise CorruptStateError(
+                f"main state is missing but backup remains: {backup_path(target)}"
+            )
+        raise FileNotFoundError(target)
+
     try:
         raw = target.read_text(encoding="utf-8")
     except UnicodeError as exc:
