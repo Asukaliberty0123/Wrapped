@@ -11,6 +11,7 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import hashlib
+import hmac
 import json
 import math
 import os
@@ -612,7 +613,7 @@ def load_state(path: str | os.PathLike[str]) -> WrappedState:
             expected = _state_checksum(_expect_dict(envelope["state"], "state"))
         except (TypeError, ValueError) as exc:
             raise CorruptStateError("state cannot be checksummed") from exc
-        if not hashlib.compare_digest(checksum, expected):
+        if not hmac.compare_digest(checksum, expected):
             raise CorruptStateError("state checksum mismatch")
 
     return _from_dict(envelope["state"])
