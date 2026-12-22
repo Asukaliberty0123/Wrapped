@@ -171,6 +171,10 @@ def create_replay(
     validate_state(original)
     package_id = package_id or _new_id("pkg")
     encounter_id = encounter_id or _new_id("enc")
+    if package_id == original.identity.package_id:
+        raise StateError("replay package_id must differ from its parent")
+    if encounter_id == original.identity.encounter_id:
+        raise StateError("replay encounter_id must differ from its parent")
 
     replay = WrappedState(
         identity=PackageIdentity(
@@ -539,11 +543,16 @@ def load_state(path: str | os.PathLike[str]) -> WrappedState:
     """
 
     target = Path(path)
-    raw = target.read_text(encoding="utf-8")
+    try:
+        raw = target.read_text(encoding="utf-8")
+    except UnicodeError as exc:
+        raise CorruptStateError(
+            f"state file exists but is not valid UTF-8: {target}"
+        ) from exc
 
     try:
         envelope = json.loads(raw)
-    except (json.JSONDecodeError, UnicodeError) as exc:
+    except json.JSONDecodeError as exc:
         raise CorruptStateError(
             f"state file exists but is not valid JSON: {target}"
         ) from exc
