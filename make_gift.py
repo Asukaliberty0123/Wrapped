@@ -23,7 +23,7 @@ MODULES = (
     "wrapped/encounter.py",
     "wrapped/runtime.py",
 )
-DEFAULT_OUTPUT = Path("gift_for_someone.py")
+DEFAULT_OUTPUT = Path("my_wrapped_gift.py")
 
 
 def _strip_bundle_imports(source: str, *, filename: str) -> str:
@@ -299,7 +299,7 @@ def main() -> int:
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT,
-        help="输出的单文件礼物路径（默认 gift_for_someone.py）。",
+        help="输出的单文件礼物路径（默认 my_wrapped_gift.py）。",
     )
     parser.add_argument("--yes", action="store_true", help="跳过导出前确认。")
     parser.add_argument("--force", action="store_true", help="允许覆盖已有输出文件。")
