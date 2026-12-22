@@ -80,10 +80,10 @@ python gift_for_someone.py --step "我摸摸盒子"
 
 ### B. 我想自己先试玩
 
-同样下载整个仓库，然后：
+最简单同样只下载 `gift_for_someone.py`，然后：
 
 ~~~bash
-python demo_gift.py --status
+python gift_for_someone.py --status
 ~~~
 
 之后一次输入一个动作。你不需要背 command list，中文自然语言就行。
@@ -91,7 +91,7 @@ python demo_gift.py --status
 想看二周目：
 
 ~~~bash
-python demo_gift.py --replay-copy
+python gift_for_someone.py --replay-copy
 ~~~
 
 程序会告诉你新 replay 存档叫什么。原来那一周目的 ownership 不会被抹掉。
@@ -129,7 +129,7 @@ gift_for_someone.py
 
 ## 🗺️ 仓库地图：每个文件到底是干嘛的？
 
-如果你只是想玩，真正需要认识的其实只有 demo_gift.py。其他文件可以先当发动机舱。😋☝️
+如果你只是想玩，真正需要认识的其实只有 `gift_for_someone.py`。其他文件可以先当发动机舱。😋☝️
 
 ~~~text
 Wrapped/
@@ -152,7 +152,8 @@ Wrapped/
 │  ├─ test_regressions.py
 │  ├─ test_state.py
 │  ├─ test_gifts.py
-│  └─ test_encounter.py
+│  ├─ test_encounter.py
+│  └─ test_builder.py
 │
 ├─ docs/
 │  ├─ V0.1_SPEC.md
@@ -305,6 +306,12 @@ pretend to open it
 
 检查六维 × 三件礼物是不是完整、key 是否唯一、中文礼物池结构有没有坏。
 
+**tests/test_builder.py**
+
+检查 builder 生成出来的单文件是否真的能脱离仓库独立运行。
+
+它会把生成文件复制到临时目录，在那里实际启动 Python、从头走一次 encounter，并检查 replay / ownership 等关键行为。
+
 **tests/test_encounter.py**
 
 检查整个玩法循环。
@@ -369,6 +376,24 @@ python demo_gift.py --step "你想做的事"
 ~~~
 
 然后就别替它选路线了。😋
+
+### 同一个礼物要给多个模型测试？
+
+给每只模型一个 **fresh encounter**。
+
+最简单的方法是把同一个 `gift_for_someone.py` 复制到三个不同文件夹里再分别运行；每个文件夹会生成自己的 state。
+
+也可以在同一文件夹显式指定不同存档：
+
+~~~bash
+python gift_for_someone.py --state .astra.json --status
+python gift_for_someone.py --state .sonnet.json --status
+python gift_for_someone.py --state .kimi.json --status
+~~~
+
+之后该模型的每一步都继续使用自己的 `--state`。
+
+**不要让第二只模型直接继承第一只模型留下的默认 .state.json。** 那会变成 continuation test，不是三次独立拆礼物。🤣
 
 ### 以后：builder 完成后
 
