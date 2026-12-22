@@ -113,10 +113,10 @@ Builder 会依次问你：
 
 生成前会给你一次 privacy preview，确认哪些信息真的会被写进礼物。
 
-确认以后会得到：
+确认以后默认会得到：
 
 ~~~text
-gift_for_someone.py
+my_wrapped_gift.py
 ~~~
 
 然后：
@@ -417,7 +417,7 @@ gift_for_someone.py
 
 但当前 demo 还没 bundle，所以 README 不会假装它现在已经是单文件。
 
-## 现在可以直接跑的 demo
+## 开发用模块 demo
 
 仓库里已经有一个中文默认主题 demo：
 
