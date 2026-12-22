@@ -535,7 +535,7 @@ def apply_step(
 
         # Resolve strictly from the pre-accept encounter. The exact wording of
         # this final acceptance cannot change which gift is selected.
-        gift = resolve_gift(state)
+        gift = resolve_gift(state, config)
         updated = _record(state, raw, intent, action="accept")
         _reveal_inner(updated)
         owner = _recipient(updated, config)
