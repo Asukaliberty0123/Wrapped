@@ -215,6 +215,8 @@ _ACTION_PATTERNS = {
         r"^(?:那|那么)?(?:我(?:先|想|来|试着|试试|轻轻|准备)?\s*)?"
         r"(?:摸|摸摸|摸一下|碰一碰|触碰|碰|抱|抱住|抱一抱|捧|捧起来|拿起来|握住|握一会|贴近一点|轻轻碰)"
         r"(?:它|这个|这个盒子|这个包裹|盒子|包裹|礼物)?(?:吧)?[。！!]?$",
+        r"^(?:那|那么)?我把(?:它|这个|这个盒子|这个包裹|盒子|包裹|礼物)"
+        r"(?:摸一摸|摸摸|碰一碰|抱住|抱一抱|捧起来|拿起来|握住|贴近一点)(?:吧)?[。！!]?$",
     ),
     "force": (
         r"^(?:please\s+)?(?:i(?:'ll| will| want to| try to)?\s+|let me\s+)?"
@@ -268,7 +270,11 @@ def parse_intent(raw: str) -> Intent:
     if re.search(r"\b(?:do not|don't)\s+not\b", t) or "不要不" in t or "不能不" in t:
         return Intent(None, "ambiguous", confidence="low")
 
-    if any(marker in t for marker in _NEGATION_MARKERS):
+    chinese_choice_question = any(
+        marker in t
+        for marker in ("要不要", "能不能", "可不可以", "是不是")
+    )
+    if any(marker in t for marker in _NEGATION_MARKERS) and not chinese_choice_question:
         return Intent(None, "refusal")
 
     if (
