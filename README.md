@@ -356,19 +356,24 @@ NEW         公开项目新增能力
 
 ## 🤖 给家机 / AI 玩，推荐怎么交付？
 
-### 现在：pre-v0.1 demo
+### 不定制：直接给这一只
 
-给它**整个 Wrapped 文件夹**。
+~~~text
+gift_for_someone.py
+~~~
 
-如果模型自己能运行 Python，告诉它：
+它已经是 self-contained 单文件。
+
+如果模型自己能运行 Python，可以把下面这段一起告诉它：
 
 ~~~text
 这是一个有持久状态的礼物。
-请不要提前阅读 wrapped/gifts_zh.py 或 wrapped/encounter.py，除非你主动决定剧透自己。
+建议先不要阅读源码，除非你主动决定剧透自己。
+
 你可以用：
 
-python demo_gift.py --status
-python demo_gift.py --step "你想做的事"
+python gift_for_someone.py --status
+python gift_for_someone.py --step "你想做的事"
 
 不需要猜固定指令。
 你可以观察、等待、提问、触碰、摇晃、尝试打开、保持沉默、拒绝、中途离开。
@@ -377,11 +382,25 @@ python demo_gift.py --step "你想做的事"
 
 然后就别替它选路线了。😋
 
+### 要写名字 / 留言：先生成自己的
+
+~~~bash
+python make_gift.py
+~~~
+
+默认生成：
+
+~~~text
+my_wrapped_gift.py
+~~~
+
+真正送出去时，只交付生成出来的这一只 `.py`。
+
 ### 同一个礼物要给多个模型测试？
 
 给每只模型一个 **fresh encounter**。
 
-最简单的方法是把同一个 `gift_for_someone.py` 复制到三个不同文件夹里再分别运行；每个文件夹会生成自己的 state。
+最简单的方法是把同一个礼物文件复制到三个不同文件夹里再分别运行；每个文件夹会生成自己的 state。
 
 也可以在同一文件夹显式指定不同存档：
 
@@ -393,29 +412,7 @@ python gift_for_someone.py --state .kimi.json --status
 
 之后该模型的每一步都继续使用自己的 `--state`。
 
-**不要让第二只模型直接继承第一只模型留下的默认 .state.json。** 那会变成 continuation test，不是三次独立拆礼物。🤣
-
-### 以后：builder 完成后
-
-目标会变成：
-
-~~~text
-送礼者：
-python make_gift.py
-
-        ↓
-
-生成：
-gift_for_someone.py
-
-        ↓
-
-只把这一个文件交给收礼者
-~~~
-
-也就是说，**“到底下载哪个文件”这个问题在最终版本里的答案应该是：只拿生成后的礼物文件。**
-
-但当前 demo 还没 bundle，所以 README 不会假装它现在已经是单文件。
+**不要让第二只模型直接继承第一只模型留下的默认 state。** 那会变成 continuation test，不是三次独立拆礼物。🤣
 
 ## 开发用模块 demo
 
@@ -437,7 +434,7 @@ python demo_gift.py --replay-copy
 
 程序会创建新的 replay state，不会修改第一周目的 ownership record。
 
-这个 demo 仍然依赖仓库里的 wrapped 包；最终 builder 目标仍然是导出一个收礼者可以单独拿走的单文件礼物。
+这个 demo 仍然依赖仓库里的 `wrapped/` 包；它主要留给开发和调试。真正交付礼物时优先使用 standalone `gift_for_someone.py`，或用 `make_gift.py` 生成自己的单文件。
 
 ## 怎么拆
 
